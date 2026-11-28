@@ -1,6 +1,6 @@
 import { Command, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { Effect, Match, Schema } from 'effect'
+import { Effect, Match, Option, Schema } from 'effect'
 import { translator } from '../lib/i18n'
 import { exportData, importData, SettingsSchema } from '../services/storage'
 import { AppProvider, AppProviderMessage } from '../store/AppProvider'
@@ -100,23 +100,20 @@ export const SettingsModal = Html.component({
 					$.model.busy
 						? $.model
 						: $.evolve({ open: false, confirm: false, exportText: '' }),
-				ChangedSetting: (message) => {
-					if (
-						message.field === 'theme' &&
-						!['light', 'dark', 'system'].includes(message.value)
-					)
-						return $.model
-					const next = Schema.decodeUnknownOption(SettingsSchema)({
+				ChangedSetting: (message) =>
+					Schema.decodeUnknownOption(SettingsSchema)({
 						...settings,
 						[message.field]: message.value,
-					})
-					return next._tag === 'Some'
-						? $.send(
-								AppProvider,
-								AppProviderMessage.RequestedSettings({ settings: next.value })
-							)
-						: $.model
-				},
+					}).pipe(
+						Option.match({
+							onNone: () => $.model,
+							onSome: (settings) =>
+								$.send(
+									AppProvider,
+									AppProviderMessage.RequestedSettings({ settings })
+								),
+						})
+					),
 				RequestedExport: () =>
 					$.model.busy
 						? $.model
