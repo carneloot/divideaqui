@@ -8,9 +8,10 @@ DivideAqui is a browser-only expense splitter built with Effect UI, Effect v4, T
 - `bun run dev` starts Vite.
 - `bun run build` runs TypeScript and creates `dist/`.
 - `bun run test` runs Vitest.
-- `bun run check` checks Biome lint and formatting.
-- `bun run check:fix` fixes Biome lint and formatting.
-- `bun run lint` runs ESLint.
+- `bun run check` checks Oxlint linting and Oxfmt formatting.
+- `bun run check:fix` fixes linting and formatting.
+- `bun run lint` runs Oxlint; `bun run lint:fix` applies lint fixes.
+- `bun run format` formats with Oxfmt; `bun run format:check` checks formatting.
 
 ## Effect UI
 
@@ -33,7 +34,7 @@ Translations belong in both `src/locales/en.json` and `src/locales/pt-BR.json`. 
 
 ## Style and checks
 
-Biome owns formatting and import order: tabs, single quotes, no unnecessary semicolons, and parenthesized arrow arguments. Strict TypeScript rejects unused declarations. Fix types instead of suppressing errors with `any`, `@ts-ignore`, or `@ts-expect-error`.
+Oxfmt owns formatting and import order: tabs, single quotes, no unnecessary semicolons, and parenthesized arrow arguments. Oxlint owns linting. Strict TypeScript rejects unused declarations. Fix types instead of suppressing errors with `any`, `@ts-ignore`, or `@ts-expect-error`.
 
 Run the build, tests, and lint checks for changes. For UI changes, check the rendered app at desktop and narrow widths, including dialogs, custom splits, and dark mode. Verify existing browser data loads and exports still omit PIX keys when changing state or storage.
 

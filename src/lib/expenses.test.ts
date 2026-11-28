@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+
 import type { ExpenseGroup, Item } from '../types'
 import { calculateGroup, personItems } from './expenses'
 

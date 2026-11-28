@@ -1,6 +1,7 @@
 import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Schema } from 'effect'
+
 import { currencyFormatter } from '../lib/currency'
 import { translator } from '../lib/i18n'
 import { AppProvider, AppProviderMessage } from '../store/AppProvider'

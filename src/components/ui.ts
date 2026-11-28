@@ -1,6 +1,6 @@
 import type { View } from '@effect/ui'
-import type { Html } from '@effect/ui/html'
 import { Dialog } from '@effect/ui-kit'
+import type { Html } from '@effect/ui/html'
 
 export function Button<M>(h: Html.H<M>, variant = 'primary') {
 	const colors =

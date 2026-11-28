@@ -1,6 +1,7 @@
 import { Story } from '@effect/ui/testing'
 import { Effect } from 'effect'
 import { expect, it, vi } from 'vitest'
+
 import { defaultStorageData } from '../services/storage'
 import { AppProvider, AppProviderMessage } from '../store/AppProvider'
 import { SettingsModal } from './SettingsModal'

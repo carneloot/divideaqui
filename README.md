@@ -74,9 +74,12 @@ These files configure future orbs once they reach the project's base branch. No 
 - `bun dev` - Start development server
 - `bun build` - Build for production
 - `bun preview` - Preview production build
-- `bun check` - Run Biome linter and formatter
+- `bun check` - Check linting with Oxlint and formatting with Oxfmt
 - `bun check:fix` - Fix linting and formatting issues
-- `bun format` - Format code
+- `bun lint` - Run Oxlint
+- `bun lint:fix` - Fix linting issues with Oxlint
+- `bun format` - Format code with Oxfmt
+- `bun format:check` - Check formatting without changing files
 - `bun run test` - Run calculation and storage compatibility tests with Vitest
 
 ### Application structure

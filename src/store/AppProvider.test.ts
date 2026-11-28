@@ -4,6 +4,7 @@ import { HtmlLocator, HtmlPlay } from '@effect/ui/html/testing'
 import { TestHost } from '@effect/ui/testing'
 import { Deferred, Effect, Layer, Schema } from 'effect'
 import { describe, expect, it, vi } from 'vitest'
+
 import {
 	defaultStorageData,
 	Storage,

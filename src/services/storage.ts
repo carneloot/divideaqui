@@ -1,4 +1,5 @@
 import { Context, Effect, Layer, Schema } from 'effect'
+
 import { type ExpenseGroup, ExpenseGroupSchema } from '../types'
 
 export const SettingsSchema = Schema.Struct({

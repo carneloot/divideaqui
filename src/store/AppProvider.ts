@@ -1,6 +1,7 @@
 import { Command, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Effect, Layer, Match, Schema } from 'effect'
+
 import { trackEvent } from '../lib/analytics'
 import { translator } from '../lib/i18n'
 import {

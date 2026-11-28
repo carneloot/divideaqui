@@ -1,6 +1,7 @@
 import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Match, Schema } from 'effect'
+
 import { currencyFormatter } from '../lib/currency'
 import { calculateGroup } from '../lib/expenses'
 import { translator } from '../lib/i18n'

@@ -1,4 +1,5 @@
 import type { Html } from '@effect/ui/html'
+
 import { translator } from '../lib/i18n'
 
 export function InstructionsPanel<M>(

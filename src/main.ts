@@ -1,6 +1,7 @@
 import { Component } from '@effect/ui'
 import { BrowserHost } from '@effect/ui/html'
 import { Effect, Layer } from 'effect'
+
 import { App } from './App'
 import { initializeAnalytics } from './lib/analytics'
 import { Storage } from './services/storage'

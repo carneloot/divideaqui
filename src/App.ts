@@ -1,6 +1,7 @@
 import { Subscription, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Effect, Schema, Stream } from 'effect'
+
 import { GroupManager } from './components/GroupManager'
 import { InstructionsPanel } from './components/InstructionsPanel'
 import { SettingsModal } from './components/SettingsModal'

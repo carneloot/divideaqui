@@ -1,5 +1,5 @@
-import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
+import path from 'node:path'
 import { defineConfig } from 'vite'
 
 // https://vite.dev/config/

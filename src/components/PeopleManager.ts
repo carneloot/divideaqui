@@ -1,6 +1,7 @@
 import { Command, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
 import { Effect, Match, Schema } from 'effect'
+
 import { translator } from '../lib/i18n'
 import { AppProvider, AppProviderMessage } from '../store/AppProvider'
 import { PersonSchema } from '../types'

@@ -1,6 +1,7 @@
-import { deflateSync, inflateSync } from 'node:zlib'
 import { Effect, Schema } from 'effect'
+import { deflateSync, inflateSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
 import { ExpenseGroupSchema } from '../types'
 import {
 	defaultStorageData,
