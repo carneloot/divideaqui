@@ -184,6 +184,7 @@
 		"pasteExportText": "Cole o texto de exportação para importar",
 		"failedToExport": "Falha ao exportar dados",
 		"failedToImport": "Falha ao importar dados",
+		"storageError": "Não foi possível ler ou salvar suas alterações neste navegador. Os dados existentes não foram redefinidos. Verifique as permissões de armazenamento e recarregue antes de continuar.",
 		"error": "Erro",
 		"currencyUpdated": "Moeda atualizada",
 		"currencyChangedTo": "Moeda alterada para {{currency}}",

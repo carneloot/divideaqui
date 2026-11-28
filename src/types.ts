@@ -1,14 +1,13 @@
 import { Schema } from 'effect'
 
-// Define schemas for validation and serialization
-export class ItemTypeSchema extends Schema.Literal('expense', 'discount') {}
+export const ItemTypeSchema = Schema.Literals(['expense', 'discount'])
 
-export class PersonSchema extends Schema.Class<PersonSchema>('PersonSchema')({
+export const PersonSchema = Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
-}) {}
+})
 
-export class ItemSchema extends Schema.Class<ItemSchema>('ItemSchema')({
+export const ItemSchema = Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	amount: Schema.Number, // Quantity
@@ -16,18 +15,16 @@ export class ItemSchema extends Schema.Class<ItemSchema>('ItemSchema')({
 	type: ItemTypeSchema,
 	appliesToEveryone: Schema.Boolean,
 	selectedPeople: Schema.Array(Schema.String), // Person IDs
-}) {}
+})
 
-export class ExpenseGroupSchema extends Schema.Class<ExpenseGroupSchema>(
-	'ExpenseGroupSchema'
-)({
+export const ExpenseGroupSchema = Schema.Struct({
 	id: Schema.String,
 	name: Schema.String,
 	people: Schema.Array(PersonSchema),
 	items: Schema.Array(ItemSchema),
 	tipPercentage: Schema.optional(Schema.Number),
 	paymentGroups: Schema.optional(Schema.Array(Schema.Array(Schema.String))),
-}) {}
+})
 
 export type ExpenseGroup = Schema.Schema.Type<typeof ExpenseGroupSchema>
 export type Person = Schema.Schema.Type<typeof PersonSchema>

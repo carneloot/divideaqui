@@ -12,6 +12,7 @@
 			"**/*.ts",
 			"**/*.tsx",
 			"**/*.json",
+			"!!**/.amp",
 			"!!**/dist",
 			"!!**/node_modules"
 		]
@@ -54,8 +55,7 @@
 			"semicolons": "asNeeded",
 			"trailingCommas": "es5",
 			"arrowParentheses": "always"
-		},
-		"globals": ["React"]
+		}
 	},
 	"json": {
 		"formatter": {

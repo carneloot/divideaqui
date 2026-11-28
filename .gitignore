@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Generated orb portal links
+.amp/portals/
+
 # Environment variables
 .env
 .env.local

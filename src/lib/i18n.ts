@@ -1,5 +1,4 @@
 import i18n from 'i18next'
-import { initReactI18next } from 'react-i18next'
 import en from '../locales/en.json'
 import ptBR from '../locales/pt-BR.json'
 
@@ -12,7 +11,7 @@ const resources = {
 	},
 }
 
-i18n.use(initReactI18next).init({
+i18n.init({
 	resources,
 	lng: 'pt-BR', // Default language
 	fallbackLng: 'en',
@@ -22,3 +21,7 @@ i18n.use(initReactI18next).init({
 })
 
 export default i18n
+
+export function translator(language = 'pt-BR') {
+	return i18n.getFixedT(language)
+}
