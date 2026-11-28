@@ -1,6 +1,6 @@
 import { Command, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { Effect, Layer, Schema } from 'effect'
+import { Effect, Layer, Match, Schema } from 'effect'
 import { trackEvent } from '../lib/analytics'
 import { translator } from '../lib/i18n'
 import {
@@ -124,91 +124,90 @@ function reduce(
 	model: AppProviderModel,
 	message: typeof AppProviderMessage.Type
 ): AppProviderModel {
-	switch (message._tag) {
-		case 'SucceededLoad':
-			return {
+	return Match.value(message).pipe(
+		Match.tagsExhaustive({
+			SucceededLoad: (message) => ({
 				...model,
 				...message.data,
 				isLoaded: true,
 				selectedGroupId: message.data.groups[0]?.id ?? null,
-			}
-		case 'FailedStorage':
-			return { ...model, error: message.reason }
-		case 'CompletedCreateGroup':
-			return {
+			}),
+			FailedStorage: (message) => ({ ...model, error: message.reason }),
+			CompletedCreateGroup: (message) => ({
 				...model,
 				groups: [...model.groups, message.group],
 				selectedGroupId: message.group.id,
-			}
-		case 'PickedGroup':
-			return { ...model, selectedGroupId: message.id }
-		case 'RequestedRenameGroup':
-			return message.name.trim()
-				? changeGroup(model, message.id, (group) => ({
-						...group,
-						name: message.name.trim(),
-					}))
-				: model
-		case 'RequestedDeleteGroup': {
-			const groups = model.groups.filter((group) => group.id !== message.id)
-			return {
-				...model,
-				groups,
-				selectedGroupId:
-					model.selectedGroupId === message.id
-						? (groups[0]?.id ?? null)
-						: model.selectedGroupId,
-			}
-		}
-		case 'RequestedAddPerson':
-			return changeGroup(model, message.groupId, (group) => ({
-				...group,
-				people: [...group.people, message.person],
-			}))
-		case 'RequestedRemovePerson':
-			return changeGroup(model, message.groupId, (group) => ({
-				...group,
-				people: group.people.filter((person) => person.id !== message.id),
-				items: group.items.map((item) => ({
-					...item,
-					selectedPeople: item.selectedPeople.filter((id) => id !== message.id),
+			}),
+			PickedGroup: (message) => ({ ...model, selectedGroupId: message.id }),
+			RequestedRenameGroup: (message) =>
+				message.name.trim()
+					? changeGroup(model, message.id, (group) => ({
+							...group,
+							name: message.name.trim(),
+						}))
+					: model,
+			RequestedDeleteGroup: (message) => {
+				const groups = model.groups.filter((group) => group.id !== message.id)
+				return {
+					...model,
+					groups,
+					selectedGroupId:
+						model.selectedGroupId === message.id
+							? (groups[0]?.id ?? null)
+							: model.selectedGroupId,
+				}
+			},
+			RequestedAddPerson: (message) =>
+				changeGroup(model, message.groupId, (group) => ({
+					...group,
+					people: [...group.people, message.person],
 				})),
-				paymentGroups: (group.paymentGroups ?? [])
-					.map((members) => members.filter((id) => id !== message.id))
-					.filter((members) => members.length > 0),
-			}))
-		case 'RequestedAddItem':
-			return changeGroup(model, message.groupId, (group) => ({
-				...group,
-				items: [...group.items, message.item],
-			}))
-		case 'RequestedRemoveItem':
-			return changeGroup(model, message.groupId, (group) => ({
-				...group,
-				items: group.items.filter((item) => item.id !== message.id),
-			}))
-		case 'RequestedTip':
-			return changeGroup(model, message.groupId, (group) => ({
-				...group,
-				tipPercentage: Math.max(0, message.value),
-			}))
-		case 'RequestedPaymentGroups':
-			return changeGroup(model, message.groupId, (group) => ({
-				...group,
-				paymentGroups: message.groups,
-			}))
-		case 'RequestedSettings':
-			return { ...model, settings: message.settings }
-		case 'ToggledPanel':
-			return {
+			RequestedRemovePerson: (message) =>
+				changeGroup(model, message.groupId, (group) => ({
+					...group,
+					people: group.people.filter((person) => person.id !== message.id),
+					items: group.items.map((item) => ({
+						...item,
+						selectedPeople: item.selectedPeople.filter(
+							(id) => id !== message.id
+						),
+					})),
+					paymentGroups: (group.paymentGroups ?? [])
+						.map((members) => members.filter((id) => id !== message.id))
+						.filter((members) => members.length > 0),
+				})),
+			RequestedAddItem: (message) =>
+				changeGroup(model, message.groupId, (group) => ({
+					...group,
+					items: [...group.items, message.item],
+				})),
+			RequestedRemoveItem: (message) =>
+				changeGroup(model, message.groupId, (group) => ({
+					...group,
+					items: group.items.filter((item) => item.id !== message.id),
+				})),
+			RequestedTip: (message) =>
+				changeGroup(model, message.groupId, (group) => ({
+					...group,
+					tipPercentage: Math.max(0, message.value),
+				})),
+			RequestedPaymentGroups: (message) =>
+				changeGroup(model, message.groupId, (group) => ({
+					...group,
+					paymentGroups: message.groups,
+				})),
+			RequestedSettings: (message) => ({
+				...model,
+				settings: message.settings,
+			}),
+			ToggledPanel: (message) => ({
 				...model,
 				accordion: {
 					...model.accordion,
 					[message.panel]: !model.accordion[message.panel],
 				},
-			}
-		case 'RequestedImport':
-			return {
+			}),
+			RequestedImport: (message) => ({
 				...model,
 				groups: message.groups,
 				settings: { ...message.settings, pixKey: model.settings.pixKey },
@@ -217,12 +216,11 @@ function reduce(
 						?.id ??
 					message.groups[0]?.id ??
 					null,
-			}
-		case 'RequestedCreateGroup':
-			return model
-		case 'SucceededSave':
-			return { ...model, error: '' }
-	}
+			}),
+			RequestedCreateGroup: () => model,
+			SucceededSave: () => ({ ...model, error: '' }),
+		})
+	)
 }
 
 export const AppProvider = Html.component({

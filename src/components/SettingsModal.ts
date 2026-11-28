@@ -1,6 +1,6 @@
 import { Command, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { Effect, Schema } from 'effect'
+import { Effect, Match, Schema } from 'effect'
 import { translator } from '../lib/i18n'
 import { exportData, importData, SettingsSchema } from '../services/storage'
 import { AppProvider, AppProviderMessage } from '../store/AppProvider'
@@ -93,83 +93,83 @@ export const SettingsModal = Html.component({
 	update: ($, message) => {
 		const { settings, groups } = $.reads.provider
 		const t = translator(settings.language)
-		switch (message._tag) {
-			case 'Opened':
-				return $.evolve({ open: true, notice: '' })
-			case 'Closed':
-				return $.model.busy
-					? $.model
-					: $.evolve({ open: false, confirm: false, exportText: '' })
-			case 'ChangedSetting': {
-				if (
-					message.field === 'theme' &&
-					!['light', 'dark', 'system'].includes(message.value)
-				)
-					return $.model
-				const next = Schema.decodeUnknownOption(SettingsSchema)({
-					...settings,
-					[message.field]: message.value,
-				})
-				return next._tag === 'Some'
-					? $.send(
-							AppProvider,
-							AppProviderMessage.RequestedSettings({ settings: next.value })
-						)
-					: $.model
-			}
-			case 'RequestedExport':
-				return $.model.busy
-					? $.model
-					: $.evolve({ busy: true, notice: '' }).run(
-							Export.make({ groups, settings })
-						)
-			case 'Exported':
-				return $.evolve({
-					exportText: message.text,
-					busy: false,
-					notice: t('settings.readyToCopy'),
-				})
-			case 'ChangedImport':
-				return $.evolve({ importText: message.text, notice: '' })
-			case 'RequestedImport':
-				return $.evolve(
-					$.model.importText.trim()
-						? { confirm: true }
-						: { notice: t('settings.pasteExportText') }
-				)
-			case 'CancelledImport':
-				return $.evolve({ confirm: false })
-			case 'ConfirmedImport':
-				return $.model.busy
-					? $.model
-					: $.evolve({ busy: true }).run(
-							Import.make({ text: $.model.importText.trim(), settings })
-						)
-			case 'Imported':
-				return $.evolve({
-					busy: false,
-					confirm: false,
-					importText: '',
-					exportText: '',
-					notice: t('settings.importSuccess'),
-				}).send(
-					AppProvider,
-					AppProviderMessage.RequestedImport({
-						groups: message.groups,
-						settings: message.settings,
+		return Match.value(message).pipe(
+			Match.tagsExhaustive({
+				Opened: () => $.evolve({ open: true, notice: '' }),
+				Closed: () =>
+					$.model.busy
+						? $.model
+						: $.evolve({ open: false, confirm: false, exportText: '' }),
+				ChangedSetting: (message) => {
+					if (
+						message.field === 'theme' &&
+						!['light', 'dark', 'system'].includes(message.value)
+					)
+						return $.model
+					const next = Schema.decodeUnknownOption(SettingsSchema)({
+						...settings,
+						[message.field]: message.value,
 					})
-				)
-			case 'Failed':
-				return $.evolve({
-					busy: false,
-					confirm: false,
-					notice: t(
-						message.operation === 'export'
-							? 'settings.failedToExport'
-							: 'settings.failedToImport'
+					return next._tag === 'Some'
+						? $.send(
+								AppProvider,
+								AppProviderMessage.RequestedSettings({ settings: next.value })
+							)
+						: $.model
+				},
+				RequestedExport: () =>
+					$.model.busy
+						? $.model
+						: $.evolve({ busy: true, notice: '' }).run(
+								Export.make({ groups, settings })
+							),
+				Exported: (message) =>
+					$.evolve({
+						exportText: message.text,
+						busy: false,
+						notice: t('settings.readyToCopy'),
+					}),
+				ChangedImport: (message) =>
+					$.evolve({ importText: message.text, notice: '' }),
+				RequestedImport: () =>
+					$.evolve(
+						$.model.importText.trim()
+							? { confirm: true }
+							: { notice: t('settings.pasteExportText') }
 					),
-				})
-		}
+				CancelledImport: () => $.evolve({ confirm: false }),
+				ConfirmedImport: () =>
+					$.model.busy
+						? $.model
+						: $.evolve({ busy: true }).run(
+								Import.make({ text: $.model.importText.trim(), settings })
+							),
+				Imported: (message) =>
+					$.evolve({
+						busy: false,
+						confirm: false,
+						importText: '',
+						exportText: '',
+						notice: t('settings.importSuccess'),
+					}).send(
+						AppProvider,
+						AppProviderMessage.RequestedImport({
+							groups: message.groups,
+							settings: message.settings,
+						})
+					),
+				Failed: (message) =>
+					$.evolve({
+						busy: false,
+						confirm: false,
+						notice: t(
+							message.operation === 'export'
+								? 'settings.failedToExport'
+								: 'settings.failedToImport'
+						),
+					}),
+			})
+		)
 	},
 	view: (h, model) => {
 		const { settings, isLoaded } = h.reads.provider

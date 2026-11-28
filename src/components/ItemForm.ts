@@ -1,6 +1,6 @@
 import { Command, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { Effect, Schema } from 'effect'
+import { Effect, Match, Schema } from 'effect'
 import { translator } from '../lib/i18n'
 import { AppProvider, AppProviderMessage } from '../store/AppProvider'
 import { ItemSchema, ItemTypeSchema } from '../types'
@@ -58,80 +58,82 @@ export const ItemForm = Html.component({
 	update: ($, message) => {
 		const { group, settings } = $.reads.provider
 		if (!group) return $.model
-		switch (message._tag) {
-			case 'UpdatedField':
-				return $.set({
-					...$.model,
-					[message.field]: message.value,
-					error: '',
-					notice: '',
-				})
-			case 'PickedSplit':
-				return $.evolve({ everyone: message.everyone, error: '' })
-			case 'ToggledPerson':
-				return $.evolve({
-					selected: $.model.selected.includes(message.id)
-						? $.model.selected.filter((id) => id !== message.id)
-						: [...$.model.selected, message.id],
-					error: '',
-				})
-			case 'ToggledItem':
-				return $.send(
-					AppProvider,
-					AppProviderMessage.ToggledPanel({ panel: 'item' })
-				)
-			case 'SubmittedItem': {
-				if ($.model.isAdding) return $.model
-				const price = Number($.model.price.replace(',', '.'))
-				const amount =
-					$.model.amount.trim() === ''
-						? 1
-						: Number($.model.amount.replace(',', '.'))
-				if (
-					!$.model.name.trim() ||
-					!Number.isFinite(price) ||
-					price <= 0 ||
-					!Number.isFinite(amount) ||
-					amount <= 0
-				)
-					return $.model
-				const selectedPeople = $.model.selected.filter((id) =>
-					group.people.some((person) => person.id === id)
-				)
-				if (!$.model.everyone && selectedPeople.length === 0)
-					return $.evolve({
-						error: translator(settings.language)('item.selectPerson'),
-					})
-				return $.set({ ...emptyDraft, isAdding: true }).run(
-					CreateItem.make({
-						item: {
-							id: '',
-							name: $.model.name.trim(),
-							amount,
-							price,
-							type: message.type,
-							appliesToEveryone: $.model.everyone,
-							selectedPeople: $.model.everyone ? [] : selectedPeople,
-						},
-					})
-				)
-			}
-			case 'CompletedCreateItem':
-				return $.evolve({
-					isAdding: false,
-					notice: translator(settings.language)(
-						message.item.type === 'expense'
-							? 'item.expenseAdded'
-							: 'item.discountAdded'
+		return Match.value(message).pipe(
+			Match.tagsExhaustive({
+				UpdatedField: (message) =>
+					$.set({
+						...$.model,
+						[message.field]: message.value,
+						error: '',
+						notice: '',
+					}),
+				PickedSplit: (message) =>
+					$.evolve({ everyone: message.everyone, error: '' }),
+				ToggledPerson: (message) =>
+					$.evolve({
+						selected: $.model.selected.includes(message.id)
+							? $.model.selected.filter((id) => id !== message.id)
+							: [...$.model.selected, message.id],
+						error: '',
+					}),
+				ToggledItem: () =>
+					$.send(
+						AppProvider,
+						AppProviderMessage.ToggledPanel({ panel: 'item' })
 					),
-				}).send(
-					AppProvider,
-					AppProviderMessage.RequestedAddItem({
-						groupId: group.id,
-						item: message.item,
-					})
-				)
-		}
+				SubmittedItem: (message) => {
+					if ($.model.isAdding) return $.model
+					const price = Number($.model.price.replace(',', '.'))
+					const amount =
+						$.model.amount.trim() === ''
+							? 1
+							: Number($.model.amount.replace(',', '.'))
+					if (
+						!$.model.name.trim() ||
+						!Number.isFinite(price) ||
+						price <= 0 ||
+						!Number.isFinite(amount) ||
+						amount <= 0
+					)
+						return $.model
+					const selectedPeople = $.model.selected.filter((id) =>
+						group.people.some((person) => person.id === id)
+					)
+					if (!$.model.everyone && selectedPeople.length === 0)
+						return $.evolve({
+							error: translator(settings.language)('item.selectPerson'),
+						})
+					return $.set({ ...emptyDraft, isAdding: true }).run(
+						CreateItem.make({
+							item: {
+								id: '',
+								name: $.model.name.trim(),
+								amount,
+								price,
+								type: message.type,
+								appliesToEveryone: $.model.everyone,
+								selectedPeople: $.model.everyone ? [] : selectedPeople,
+							},
+						})
+					)
+				},
+				CompletedCreateItem: (message) =>
+					$.evolve({
+						isAdding: false,
+						notice: translator(settings.language)(
+							message.item.type === 'expense'
+								? 'item.expenseAdded'
+								: 'item.discountAdded'
+						),
+					}).send(
+						AppProvider,
+						AppProviderMessage.RequestedAddItem({
+							groupId: group.id,
+							item: message.item,
+						})
+					),
+			})
+		)
 	},
 	view: (h, model) => {
 		const { group, settings, accordion } = h.reads.provider

@@ -1,6 +1,6 @@
 import { Command, UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { Effect, Schema } from 'effect'
+import { Effect, Match, Schema } from 'effect'
 import { translator } from '../lib/i18n'
 import { AppProvider, AppProviderMessage } from '../store/AppProvider'
 import { PersonSchema } from '../types'
@@ -43,77 +43,78 @@ export const PeopleManager = Html.component({
 	update: ($, message) => {
 		const group = $.reads.provider.group
 		if (!group) return $.model
-		switch (message._tag) {
-			case 'UpdatedName':
-				return $.evolve({ name: message.value })
-			case 'SubmittedPerson':
-				return $.model.name.trim() && !$.model.isAdding
-					? $.evolve({ name: '', isAdding: true }).run(
-							CreatePerson.make({ name: $.model.name.trim() })
-						)
-					: $.model
-			case 'CompletedCreatePerson':
-				return $.evolve({ isAdding: false }).send(
-					AppProvider,
-					AppProviderMessage.RequestedAddPerson({
-						groupId: group.id,
-						person: message.person,
-					})
-				)
-			case 'ClickedRemove':
-				return $.send(
-					AppProvider,
-					AppProviderMessage.RequestedRemovePerson({
-						groupId: group.id,
-						id: message.id,
-					})
-				)
-			case 'ToggledPeople':
-				return $.send(
-					AppProvider,
-					AppProviderMessage.ToggledPanel({ panel: 'people' })
-				)
-			case 'ToggledPaymentGroups':
-				return $.evolve({ showPaymentGroups: !$.model.showPaymentGroups })
-			case 'ClickedCreatePaymentGroup':
-				return $.send(
-					AppProvider,
-					AppProviderMessage.RequestedPaymentGroups({
-						groupId: group.id,
-						groups: [...(group.paymentGroups ?? []), []],
-					})
-				)
-			case 'ClickedRemovePaymentGroup':
-				return $.send(
-					AppProvider,
-					AppProviderMessage.RequestedPaymentGroups({
-						groupId: group.id,
-						groups: (group.paymentGroups ?? []).filter(
-							(_, index) => index !== message.index
-						),
-					})
-				)
-			case 'PickedPaymentGroup': {
-				if (!group.people.some((person) => person.id === message.id))
-					return $.model
-				const groups = (group.paymentGroups ?? []).map((members) =>
-					members.filter((id) => id !== message.id)
-				)
-				if (message.value !== '') {
-					const index = Number(message.value)
-					if (!Number.isInteger(index) || index < 0 || index >= groups.length)
+		return Match.value(message).pipe(
+			Match.tagsExhaustive({
+				UpdatedName: (message) => $.evolve({ name: message.value }),
+				SubmittedPerson: () =>
+					$.model.name.trim() && !$.model.isAdding
+						? $.evolve({ name: '', isAdding: true }).run(
+								CreatePerson.make({ name: $.model.name.trim() })
+							)
+						: $.model,
+				CompletedCreatePerson: (message) =>
+					$.evolve({ isAdding: false }).send(
+						AppProvider,
+						AppProviderMessage.RequestedAddPerson({
+							groupId: group.id,
+							person: message.person,
+						})
+					),
+				ClickedRemove: (message) =>
+					$.send(
+						AppProvider,
+						AppProviderMessage.RequestedRemovePerson({
+							groupId: group.id,
+							id: message.id,
+						})
+					),
+				ToggledPeople: () =>
+					$.send(
+						AppProvider,
+						AppProviderMessage.ToggledPanel({ panel: 'people' })
+					),
+				ToggledPaymentGroups: () =>
+					$.evolve({ showPaymentGroups: !$.model.showPaymentGroups }),
+				ClickedCreatePaymentGroup: () =>
+					$.send(
+						AppProvider,
+						AppProviderMessage.RequestedPaymentGroups({
+							groupId: group.id,
+							groups: [...(group.paymentGroups ?? []), []],
+						})
+					),
+				ClickedRemovePaymentGroup: (message) =>
+					$.send(
+						AppProvider,
+						AppProviderMessage.RequestedPaymentGroups({
+							groupId: group.id,
+							groups: (group.paymentGroups ?? []).filter(
+								(_, index) => index !== message.index
+							),
+						})
+					),
+				PickedPaymentGroup: (message) => {
+					if (!group.people.some((person) => person.id === message.id))
 						return $.model
-					groups[index] = [...groups[index], message.id]
-				}
-				return $.send(
-					AppProvider,
-					AppProviderMessage.RequestedPaymentGroups({
-						groupId: group.id,
-						groups,
-					})
-				)
-			}
-		}
+					const groups = (group.paymentGroups ?? []).map((members) =>
+						members.filter((id) => id !== message.id)
+					)
+					if (message.value !== '') {
+						const index = Number(message.value)
+						if (!Number.isInteger(index) || index < 0 || index >= groups.length)
+							return $.model
+						groups[index] = [...groups[index], message.id]
+					}
+					return $.send(
+						AppProvider,
+						AppProviderMessage.RequestedPaymentGroups({
+							groupId: group.id,
+							groups,
+						})
+					)
+				},
+			})
+		)
 	},
 	view: (h, model) => {
 		const { group, groups, settings, accordion } = h.reads.provider

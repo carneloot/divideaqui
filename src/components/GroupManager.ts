@@ -1,6 +1,6 @@
 import { UiSchema } from '@effect/ui'
 import { Html } from '@effect/ui/html'
-import { Schema } from 'effect'
+import { Match, Schema } from 'effect'
 import { currencyFormatter } from '../lib/currency'
 import { calculateGroup } from '../lib/expenses'
 import { translator } from '../lib/i18n'
@@ -36,43 +36,41 @@ export const GroupManager = Html.component({
 	update: ($, message) => {
 		const group = $.reads.provider.group
 		if (!group) return $.model
-		switch (message._tag) {
-			case 'UpdatedName':
-				return $.evolve({ name: message.value })
-			case 'SubmittedName':
-				return $.evolve({ name: null }).send(
-					AppProvider,
-					AppProviderMessage.RequestedRenameGroup({
-						id: group.id,
-						name: $.model.name ?? group.name,
-					})
-				)
-			case 'UpdatedTip':
-				return $.evolve({ tip: message.value })
-			case 'SubmittedTip': {
-				const value = Number($.model.tip ?? group.tipPercentage ?? 0)
-				return Number.isFinite(value) && value >= 0
-					? $.evolve({ tip: null }).send(
-							AppProvider,
-							AppProviderMessage.RequestedTip({ groupId: group.id, value })
-						)
-					: $.evolve({ tip: null })
-			}
-			case 'ClickedDelete':
-				return $.evolve({ showDelete: true })
-			case 'RequestedCloseDelete':
-				return $.evolve({ showDelete: false })
-			case 'ConfirmedDelete':
-				return $.evolve({ showDelete: false }).send(
-					AppProvider,
-					AppProviderMessage.RequestedDeleteGroup({ id: group.id })
-				)
-			case 'ToggledTip':
-				return $.send(
-					AppProvider,
-					AppProviderMessage.ToggledPanel({ panel: 'tip' })
-				)
-		}
+		return Match.value(message).pipe(
+			Match.tagsExhaustive({
+				UpdatedName: (message) => $.evolve({ name: message.value }),
+				SubmittedName: () =>
+					$.evolve({ name: null }).send(
+						AppProvider,
+						AppProviderMessage.RequestedRenameGroup({
+							id: group.id,
+							name: $.model.name ?? group.name,
+						})
+					),
+				UpdatedTip: (message) => $.evolve({ tip: message.value }),
+				SubmittedTip: () => {
+					const value = Number($.model.tip ?? group.tipPercentage ?? 0)
+					return Number.isFinite(value) && value >= 0
+						? $.evolve({ tip: null }).send(
+								AppProvider,
+								AppProviderMessage.RequestedTip({ groupId: group.id, value })
+							)
+						: $.evolve({ tip: null })
+				},
+				ClickedDelete: () => $.evolve({ showDelete: true }),
+				RequestedCloseDelete: () => $.evolve({ showDelete: false }),
+				ConfirmedDelete: () =>
+					$.evolve({ showDelete: false }).send(
+						AppProvider,
+						AppProviderMessage.RequestedDeleteGroup({ id: group.id })
+					),
+				ToggledTip: () =>
+					$.send(
+						AppProvider,
+						AppProviderMessage.ToggledPanel({ panel: 'tip' })
+					),
+			})
+		)
 	},
 	view: (h, model) => {
 		const { group, settings, accordion } = h.reads.provider
