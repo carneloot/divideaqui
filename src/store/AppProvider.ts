@@ -289,6 +289,4 @@ export const AppProvider = Html.component({
 	},
 })
 
-export const AppServices = Layer.merge(LoadData.layer, SaveData.layer).pipe(
-	Layer.provide(Storage.layer)
-)
+export const AppServices = Layer.merge(LoadData.layer, SaveData.layer)
