@@ -69,15 +69,20 @@ describe('export/import compatibility and privacy', () => {
 		expect(json).not.toContain('accordion')
 	})
 
-	it('reads legacy exports and preserves the local PIX key', async () => {
-		const result = await Effect.runPromise(
-			importData(legacyEncode(legacyExport), localSettings)
-		)
-		expect(result).toEqual({
-			groups: [legacyGroup],
-			settings: { ...legacySettings, pixKey: localSettings.pixKey },
-		})
-	})
+	it.each([
+		legacyEncode(legacyExport),
+		// Fixed export generated with pako 2.1.0 before switching to native APIs.
+		'eJxNkD1Ow0AQha+CpjaWEymNO5Ai2igKVZRiZL+YFfun3TXCsnwExBEoKHIFGiofCI7A2CJKynnv27dvpqcmuNZHKvc9qZpK0mi46igjywYy32njxpO7+f14+/75ehfDw3mNywu2fIXLMBwyUgnmKtWA9QXa4gg1nsZPJxob19pE5VKSg6rEXyzzVUap8xOLVw8bMYHea4W4c+sXhM5ZcY+sIzKK0KgS6s252dzpMPVIym8QKtjEzRRdyC/cGZkfzov/0zMekZKyjcg9VW0IsHKLktaPWymg2TbtHEM+3d5PUnrCvFHN4ZmGjKRZVM6KssiLvKDhDz14d0Y=',
+	])(
+		'reads legacy exports and preserves the local PIX key',
+		async (encoded) => {
+			const result = await Effect.runPromise(importData(encoded, localSettings))
+			expect(result).toEqual({
+				groups: [legacyGroup],
+				settings: { ...legacySettings, pixKey: localSettings.pixKey },
+			})
+		}
+	)
 
 	it.each(['injected-key', { malicious: true }, null])(
 		'never accepts an imported PIX value (%j)',
@@ -107,10 +112,33 @@ describe('export/import compatibility and privacy', () => {
 		expect(decoded).toEqual({ groups: [group], settings: localSettings })
 	})
 
+	it('round-trips large Unicode exports across stream and base64 chunks', async () => {
+		const group = Schema.decodeUnknownSync(ExpenseGroupSchema)({
+			...legacyGroup,
+			name: Array.from(
+				{ length: 20_000 },
+				(_, index) => `${index.toString(36)}:Almoço 🍽️`
+			).join('|'),
+		})
+		const encoded = await Effect.runPromise(exportData([group], localSettings))
+		const bytes = Buffer.from(encoded, 'base64')
+		expect(bytes.length).toBeGreaterThan(8192)
+		expect(JSON.parse(inflateSync(bytes).toString('utf8'))).toEqual({
+			groups: [group],
+			settings: { currency: 'BRL', theme: 'system' },
+			version: '1.0.0',
+		})
+		const decoded = await Effect.runPromise(importData(encoded, localSettings))
+		expect(decoded).toEqual({ groups: [group], settings: localSettings })
+	})
+
 	it.each([
 		'not base64!',
 		btoa('not zlib'),
 		deflateSync('not json').toString('base64'),
+		deflateSync(JSON.stringify(legacyExport))
+			.subarray(0, -1)
+			.toString('base64'),
 		legacyEncode({ ...legacyExport, version: '2.0.0' }),
 		legacyEncode({ ...legacyExport, groups: [{ id: 123 }] }),
 		legacyEncode({

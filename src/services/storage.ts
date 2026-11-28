@@ -1,5 +1,4 @@
 import { Context, Effect, Layer, Schema } from 'effect'
-import pako from 'pako'
 import { type ExpenseGroup, ExpenseGroupSchema } from '../types'
 
 export const SettingsSchema = Schema.Struct({
@@ -63,9 +62,14 @@ export const exportData = Effect.fn('Storage.exportData')(
 			},
 			version: '1.0.0',
 		})
-		return yield* Effect.try({
-			try: () => {
-				const compressed = pako.deflate(json)
+		return yield* Effect.tryPromise({
+			try: async () => {
+				const stream = new Blob([json])
+					.stream()
+					.pipeThrough(new CompressionStream('deflate'))
+				const compressed = new Uint8Array(
+					await new Response(stream).arrayBuffer()
+				)
 				let binary = ''
 				for (let i = 0; i < compressed.length; i += 8192) {
 					binary += String.fromCharCode(...compressed.subarray(i, i + 8192))
@@ -81,12 +85,15 @@ export const exportData = Effect.fn('Storage.exportData')(
 /** Import replaces shareable settings, but only local settings supply PIX. */
 export const importData = Effect.fn('Storage.importData')(
 	function* (dataString: string, currentSettings: Settings) {
-		const json = yield* Effect.try({
-			try: () => {
+		const json = yield* Effect.tryPromise({
+			try: async () => {
 				const bytes = Uint8Array.from(atob(dataString), (char) =>
 					char.charCodeAt(0)
 				)
-				return pako.inflate(bytes, { to: 'string' })
+				const stream = new Blob([bytes])
+					.stream()
+					.pipeThrough(new DecompressionStream('deflate'))
+				return new Response(stream).text()
 			},
 			catch: (cause) => cause,
 		})
