@@ -16,20 +16,23 @@ A modern expense splitting application that helps groups divide bills, track sha
 
 ## Tech Stack
 
-- **React 19** - UI framework
+- **Effect UI** - Components with schema-defined models, messages, and pure updates
 - **TypeScript** - Type safety
 - **Vite** - Build tool and dev server
 - **Tailwind CSS** - Styling
-- **shadcn/ui** - UI components
-- **Effect** - Functional programming and state management
+- **Effect UI Kit** - Accessible dialog behavior
+- **Effect v4** - Commands, services, and application state
 - **i18next** - Internationalization
-- **Lucide React** - Icons
+
+Effect UI is a public preview and is not published on npm. Both `@effect/ui` and `@effect/ui-kit` are pinned to the same [snapshot commit](https://github.com/Effect-TS/ui/commit/d795fa22c9a2dcf8ac1ca0717adb3873afc29f07) through `pkg.pr.new`. Update them together and check the [Effect UI documentation](https://ui.effect.website/) before upgrading.
+
+The rewrite preserves the existing browser storage keys and version `1.0.0` compressed exports. No data conversion is required. PIX keys stay local and are excluded from exports.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 18+ or Bun
+- Node.js 22.12+ or Bun
 - npm, yarn, pnpm, or bun
 
 ### Installation
@@ -56,6 +59,14 @@ bun run build
 
 The production build will be in the `dist` directory.
 
+### Amp orbs
+
+`.agents/setup` installs the Bun version from `mise.toml` and dependencies from `bun.lock`. It is safe to run again. No secrets or database are required.
+
+Run `amp orb services ensure` to start the supervised Vite server declared in `.amp/services.yaml`. The command checks HTTP readiness and prints the portal URL. Generated portal links stay out of Git.
+
+These files configure future orbs once they reach the project's base branch. No resume script is needed because the app has no authentication or connections to restore.
+
 ## Development
 
 ### Available Scripts
@@ -66,10 +77,17 @@ The production build will be in the `dist` directory.
 - `bun check` - Run Biome linter and formatter
 - `bun check:fix` - Fix linting and formatting issues
 - `bun format` - Format code
+- `bun run test` - Run calculation and storage compatibility tests with Vitest
+
+### Application structure
+
+`src/main.ts` mounts the app with `BrowserHost`. `src/store/AppProvider.ts` owns shared state and queues storage commands. Components in `src/components/` read that state and send typed requests to the provider. Local form and dialog state stays in each component's model.
+
+`src/lib/expenses.ts` owns split, discount, tip, and payment-group calculations. `src/services/storage.ts` validates localStorage data and handles compressed exports and imports. Translations and the existing Tailwind theme remain in `src/locales/` and `src/theme.css`.
 
 ## About This Project
 
-**Note**: Most of the code in this project was written using AI as a learning exercise. This project was created to explore modern React development practices, TypeScript patterns, and building a complete application from scratch with AI assistance. It serves as both a useful tool and a learning resource for understanding contemporary web development workflows.
+**Note**: Most of the code in this project was written using AI as a learning exercise. The app now uses Effect UI to explore typed messages, pure updates, and Effect services in a browser application.
 
 ## License
 

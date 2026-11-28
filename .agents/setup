@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+bun_version=$(awk -F '"' '/^bun = / { print $2 }' mise.toml)
+: "${bun_version:?Missing Bun version in mise.toml}"
+
+echo "Preparing Bun $bun_version"
+if [[ ! -x "$HOME/.bun/bin/bun" ]] || [[ "$("$HOME/.bun/bin/bun" --version)" != "$bun_version" ]]; then
+	curl -fsSL https://bun.sh/install | BUN_INSTALL="$HOME/.bun" bash -s -- "bun-v$bun_version"
+fi
+
+# Login shells and supervised services must use the same Bun as setup.
+if ! grep -Fqx 'export PATH="$HOME/.bun/bin:$PATH"' "$HOME/.bash_profile" 2>/dev/null; then
+	printf '\n%s\n' 'export PATH="$HOME/.bun/bin:$PATH"' >> "$HOME/.bash_profile"
+fi
+export PATH="$HOME/.bun/bin:$PATH"
+
+echo "Using Bun $(bun --version) and Node $(node --version)"
+echo 'Installing locked dependencies'
+time bun install --frozen-lockfile

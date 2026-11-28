@@ -184,6 +184,7 @@
 		"pasteExportText": "Please paste the export text to import",
 		"failedToExport": "Failed to export data",
 		"failedToImport": "Failed to import data",
+		"storageError": "Your changes could not be read or saved in this browser. Existing saved data has not been reset. Check browser storage permissions and reload before continuing.",
 		"error": "Error",
 		"currencyUpdated": "Currency updated",
 		"currencyChangedTo": "Currency changed to {{currency}}",
