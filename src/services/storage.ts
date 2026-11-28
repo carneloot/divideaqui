@@ -51,50 +51,55 @@ const ExportDataSchema = Schema.Struct({
 
 /** Pure codec effect: no storage access and no PIX key in the wire data. */
 export const exportData = Effect.fn('Storage.exportData')(
-	(groups: readonly ExpenseGroup[], settings: Settings) =>
-		Effect.try({
+	function* (groups: readonly ExpenseGroup[], settings: Settings) {
+		const json = yield* Schema.encodeEffect(
+			Schema.fromJsonString(ExportDataSchema)
+		)({
+			groups,
+			settings: {
+				currency: settings.currency,
+				language: settings.language,
+				theme: settings.theme,
+			},
+			version: '1.0.0',
+		})
+		return yield* Effect.try({
 			try: () => {
-				const data = Schema.decodeUnknownSync(ExportDataSchema)({
-					groups,
-					settings: {
-						currency: settings.currency,
-						language: settings.language,
-						theme: settings.theme,
-					},
-					version: '1.0.0',
-				})
-				const compressed = pako.deflate(JSON.stringify(data))
+				const compressed = pako.deflate(json)
 				let binary = ''
 				for (let i = 0; i < compressed.length; i += 8192) {
 					binary += String.fromCharCode(...compressed.subarray(i, i + 8192))
 				}
 				return btoa(binary)
 			},
-			catch: (cause) => new StorageError({ operation: 'export', cause }),
+			catch: (cause) => cause,
 		})
+	},
+	Effect.mapError((cause) => new StorageError({ operation: 'export', cause }))
 )
 
 /** Import replaces shareable settings, but only local settings supply PIX. */
 export const importData = Effect.fn('Storage.importData')(
-	(dataString: string, currentSettings: Settings) =>
-		Effect.try({
+	function* (dataString: string, currentSettings: Settings) {
+		const json = yield* Effect.try({
 			try: () => {
 				const bytes = Uint8Array.from(atob(dataString), (char) =>
 					char.charCodeAt(0)
 				)
-				const data = Schema.decodeUnknownSync(ExportDataSchema)(
-					JSON.parse(pako.inflate(bytes, { to: 'string' }))
-				)
-				const settings = Schema.decodeUnknownSync(SettingsSchema)({
-					currency: data.settings.currency,
-					language: data.settings.language,
-					theme: data.settings.theme,
-					pixKey: currentSettings.pixKey,
-				})
-				return { groups: data.groups, settings }
+				return pako.inflate(bytes, { to: 'string' })
 			},
-			catch: (cause) => new StorageError({ operation: 'import', cause }),
+			catch: (cause) => cause,
 		})
+		const data = yield* Schema.decodeUnknownEffect(
+			Schema.fromJsonString(ExportDataSchema)
+		)(json)
+		const settings = yield* Schema.decodeUnknownEffect(SettingsSchema)({
+			...data.settings,
+			pixKey: currentSettings.pixKey,
+		})
+		return { groups: data.groups, settings }
+	},
+	Effect.mapError((cause) => new StorageError({ operation: 'import', cause }))
 )
 
 export class StorageError extends Schema.TaggedError<StorageError>()(
@@ -127,43 +132,50 @@ const StorageLive: Layer.Layer<Storage> = Layer.sync(Storage, () => {
 			}),
 			catch: (cause) => new StorageError({ operation: 'load', cause }),
 		})
-		const groups = yield* Effect.try({
-			try: () =>
-				Schema.decodeUnknownSync(StorageDataSchema.fields.groups)(
-					raw.groups === null
-						? defaultStorageData.groups
-						: JSON.parse(raw.groups)
-				),
-			catch: (cause) =>
-				new StorageError({ operation: 'load expense-groups', cause }),
-		})
-		const settings = yield* Effect.try({
-			try: () =>
-				Schema.decodeUnknownSync(SettingsSchema)(
-					raw.settings === null
-						? defaultStorageData.settings
-						: JSON.parse(raw.settings)
-				),
-			catch: (cause) => new StorageError({ operation: 'load settings', cause }),
-		})
-		const accordion = yield* Effect.try({
-			try: () =>
-				Schema.decodeUnknownSync(AccordionStateSchema)(
-					raw.accordion === null
-						? defaultStorageData.accordion
-						: JSON.parse(raw.accordion)
-				),
-			catch: (cause) =>
-				new StorageError({ operation: 'load accordion-states', cause }),
-		})
+		const groups =
+			raw.groups === null
+				? defaultStorageData.groups
+				: yield* Schema.decodeUnknownEffect(
+						Schema.fromJsonString(StorageDataSchema.fields.groups)
+					)(raw.groups).pipe(
+						Effect.mapError(
+							(cause) =>
+								new StorageError({ operation: 'load expense-groups', cause })
+						)
+					)
+		const settings =
+			raw.settings === null
+				? defaultStorageData.settings
+				: yield* Schema.decodeUnknownEffect(
+						Schema.fromJsonString(SettingsSchema)
+					)(raw.settings).pipe(
+						Effect.mapError(
+							(cause) => new StorageError({ operation: 'load settings', cause })
+						)
+					)
+		const accordion =
+			raw.accordion === null
+				? defaultStorageData.accordion
+				: yield* Schema.decodeUnknownEffect(
+						Schema.fromJsonString(AccordionStateSchema)
+					)(raw.accordion).pipe(
+						Effect.mapError(
+							(cause) =>
+								new StorageError({ operation: 'load accordion-states', cause })
+						)
+					)
 		return { groups, settings, accordion }
 	})
 	const save = Effect.fn('Storage.save')(function* (data: StorageData) {
 		// Refuse to overwrite corrupt existing storage with initial/default state.
 		yield* load()
+		const validated = yield* Schema.decodeUnknownEffect(StorageDataSchema)(
+			data
+		).pipe(
+			Effect.mapError((cause) => new StorageError({ operation: 'save', cause }))
+		)
 		yield* Effect.try({
 			try: () => {
-				const validated = Schema.decodeUnknownSync(StorageDataSchema)(data)
 				const groups = JSON.stringify(validated.groups)
 				const settings = JSON.stringify(validated.settings)
 				const accordion = JSON.stringify(validated.accordion)
